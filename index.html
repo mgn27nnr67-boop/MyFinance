@@ -411,6 +411,9 @@ details.closed-plans[open] .chev-d { transform: rotate(90deg); }
 .tip-btn svg { width: 19px; height: 19px; }
 .inc-seg { margin: 12px 16px 0; }
 .inc-seg button { height: 32px; font-size: 14px; }
+/* хрестик картки — у правому верхньому куті */
+.cell:has(> .card-x) { position: relative; padding-right: 34px; }
+.card-x { position: absolute; top: 6px; right: 8px; width: 24px; height: 24px; border-radius: 12px; display: grid; place-items: center; font-size: 13px; color: var(--label-2); background: var(--fill); line-height: 1; }
 
 </style>
   <style>
@@ -2107,6 +2110,7 @@ const Core = (() => {
     return round2(db.transactions.filter((t) => isDaily(t) && t.date === date).reduce((s, t) => s + t.amount, 0));
   }
   function monthSummary(mk) {
+    if (db.settings && !(db.settings.budgetHist || {})[monthKey(today())]) ensureBudgetHist();
     const txs = db.transactions.filter((t) => !t.deleted && monthKey(t.date) === mk);
     const byCat = {};
     let daily = 0, planned = 0, income = 0;
@@ -2117,7 +2121,7 @@ const Core = (() => {
         else planned += t.amount;
       } else if (t.type === 'transfer' && t.plannedId) planned += t.amount;
     }
-    const cats = expenseCategories().map((c) => ({ cat: c, spent: round2(byCat[c.id] || 0), budget: c.budget || 0 }));
+    const cats = expenseCategories().map((c) => ({ cat: c, spent: round2(byCat[c.id] || 0), budget: budgetOf(c, mk) }));
     const budgetTotal = cats.reduce((s, c) => s + c.budget, 0);
     const t = today();
     const dim = daysInMonth(mk);
@@ -2171,15 +2175,39 @@ const Core = (() => {
     const item = db[collection].find((x) => x.id === id);
     if (!item) return;
     Object.assign(item, patch);
+    if (collection === 'categories') snapBudgets();
     syncState().configDirty = true;
     persist();
   }
   function add(collection, item) {
     const it = { id: uid(), ...item };
     db[collection].push(it);
+    if (collection === 'categories') snapBudgets();
     syncState().configDirty = true;
     persist();
     return it;
+  }
+  /* ───────── Ліміти категорій з історією: зміна діє з поточного місяця, минулі місяці лишаються як були ───────── */
+  function budgetSnap() { const o = {}; db.categories.forEach((c) => { if (c.kind === 'expense') o[c.id] = c.budget || 0; }); return o; }
+  /** На початку місяця фіксуємо ліміти попереднього (як були на кінець місяця). */
+  function ensureBudgetHist() {
+    const cur = monthKey(today());
+    const h = db.settings.budgetHist || {};
+    if (h[cur]) return;
+    const prev = addMonths(cur, -1);
+    if (!h[prev]) h[prev] = budgetSnap();
+    h[cur] = budgetSnap();
+    db.settings.budgetHist = h; persist();
+  }
+  function snapBudgets() { ensureBudgetHist(); db.settings.budgetHist[monthKey(today())] = budgetSnap(); }
+  /** Ліміт категорії в певному місяці. */
+  function budgetOf(c, mk) {
+    const cur = monthKey(today());
+    if (mk >= cur) return c.budget || 0;
+    const h = db.settings.budgetHist || {};
+    if (h[mk] && h[mk][c.id] !== undefined) return h[mk][c.id];
+    const later = Object.keys(h).filter((k) => k > mk && k < cur && h[k][c.id] !== undefined).sort()[0];
+    return later ? h[later][c.id] : (c.budget || 0);
   }
   function setSetting(k, v) { db.settings[k] = v; if (!/^usdRate|^eurRate|^defaultAccountId/.test(k)) syncState().configDirty = !!db.account || syncState().configDirty; persist(); }
 
@@ -2299,7 +2327,7 @@ const Core = (() => {
     init, get db() { return db; }, onChange: (fn) => listeners.add(fn),
     today, parse, iso, addDays, diffDays, monthKey, addMonths, daysInMonth, round2, uid,
     account, category, plan, activeAccounts, isPayAccount, trackingStart, expenseCategories, incomeCategories,
-    toUAH, rateOf, sym, balance, balanceUAH, liquid, netWorth, fxStats,
+    toUAH, rateOf, sym, budgetOf, snapBudgets, balance, balanceUAH, liquid, netWorth, fxStats,
     monthPlan, nextIncome, safeToSpend, graceLeft, strategy, strategyPlan, activePlan, strategyOptions, incomeEvents, dailySpent, monthSummary, dailySeries,
     addTransaction, updateTransaction, deleteTransaction, restoreTransaction, payPlanned,
     update, add, setSetting, refreshRate, exportJSON, importJSON, exportCSV, resetToSeed, clearFresh,
@@ -2646,7 +2674,7 @@ const Cloud = (() => {
 /* Інтерфейс «MyFinance» v2 — нативний iOS-стиль. */
 'use strict';
 
-const APP_VERSION = '3.17.0';
+const APP_VERSION = '3.18.0';
 const MONTHS = ['Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень', 'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'];
 const MONTHS_GEN = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
 const MONTHS_SHORT = ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'];
@@ -2904,7 +2932,7 @@ function limitOn(d, cur) {
   return after ? log[after] : cur;
 }
 
-function chart(series, m, mk, po, s) {
+function chart(series, m, mk, po, s, opts = {}) {
   const dim = series.length;
   const t = Core.today();
   const todayIdx = Core.monthKey(t) === mk ? Number(t.slice(8)) - 1 : dim;
@@ -2928,9 +2956,9 @@ function chart(series, m, mk, po, s) {
     path += (i === 0 ? `M${x0.toFixed(1)} ${yy(v)}` : `L${x0.toFixed(1)} ${yy(v)}`) + `L${x1.toFixed(1)} ${yy(v)}`;
   });
   return `<div class="chart">
-    <div class="head"><b>Витрати по днях</b><button class="tint" data-action="analytics" style="font-size:15px">Аналітика ›</button></div>
+    ${opts.bare ? '' : '<div class="head"><b>Витрати по днях</b><button class="tint" data-action="analytics" style="font-size:15px">Аналітика ›</button></div>'}
     <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${bars}<path d="${path}" fill="none" stroke="var(--label-2)" stroke-dasharray="3 3" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>
-    <div class="legend"><span>1</span><span>${usePlan ? 'ліміт плану' : L.source === 'own' ? 'свій ліміт' : useSafe ? 'можна' : 'бюджет ≈'} ${money(avg)}/день</span><span>${dim}</span></div>
+    <div class="legend"><span>1</span><span>${opts.bare && mk < Core.monthKey(t) ? `ліміт ≈ ${money(lim.reduce((a, b) => a + b, 0) / dim)}` : `${usePlan ? 'ліміт плану' : L.source === 'own' ? 'свій ліміт' : useSafe ? 'можна' : 'бюджет ≈'} ${money(avg)}`}/день</span><span>${dim}</span></div>
   </div>`;
 }
 
@@ -3044,8 +3072,7 @@ function openTxCalendar(mkIn, opts = {}) {
     body.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 20px 4px">
       <button class="tint" data-cal="prev" style="font-size:22px;padding:4px 10px">‹</button><b>${MONTHS[Number(mk.slice(5)) - 1]} ${mk.slice(0, 4)}</b>
       <button class="tint" data-cal="next" style="font-size:22px;padding:4px 10px;${mk >= Core.monthKey(Core.today()) ? 'visibility:hidden' : ''}">›</button></div>
-      ${calendarGrid(mk, 'data-cal="day"')}
-      <div class="group"><button class="cell icon-cell" data-cal="report">${tile('📊', '#5856D6')}<div class="body"><div class="title">Звіт за ${MONTHS[Number(mk.slice(5)) - 1].toLowerCase()}</div><div class="sub">бюджет, дні, категорії й поради</div></div>${CHEV}</button></div>`;
+      ${calendarGrid(mk, 'data-cal="day"')}`;
   };
   body.addEventListener('click', (e) => {
     const b = e.target.closest('[data-cal]'); if (!b) return;
@@ -3107,8 +3134,7 @@ function viewTx() {
   const seg = [['all', 'Усі'], ['expense', 'Витрати'], ['income', 'Доходи'], ['transfer', 'Перекази']];
   const oneDay = state.txPeriod === 'day' || (state.txPeriod === 'custom' && state.txFrom === state.txTo) ? state.txFrom : null;
   const calBtn = `<button class="nav-btn" data-action="tx-cal" aria-label="Календар"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke-linecap="round"/></svg></button>`;
-  const anBtn = `<button class="nav-btn" data-action="analytics" aria-label="Аналітика"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></button>`;
-  return navbar('Операції', `<span style="display:flex;gap:2px">${anBtn}${calBtn}</span>`, backBtn()) +
+  return navbar('Операції', calBtn, backBtn()) +
     `<label class="search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="7" r="5.2"/><path d="m11 11 3.5 3.5" stroke-linecap="round"/></svg><input id="txSearch" placeholder="Пошук" value="${esc(state.txQuery)}" autocomplete="off"></label>
     <div class="seg">${seg.map(([k, l]) => `<button class="${state.txType === k ? 'on' : ''}" data-action="tx-type" data-v="${k}">${l}</button>`).join('')}</div>
     <div class="tx-filters">
@@ -3391,6 +3417,8 @@ function refreshSettings() {
   const body = ([...document.querySelectorAll('.sheet-wrap:not(.closing)')].pop() || document).querySelector('.s-body');
   const y = body ? body.scrollTop : 0;
   const old = [...document.querySelectorAll('.sheet-wrap:not(.closing)')].pop();
+  const t = old && old.querySelector('.s-nav .t');
+  if (!t || t.textContent !== 'Налаштування') return; // напр. категорію відкрили з аналітики
   if (old) old.remove();
   openSettings();
   const nw = [...document.querySelectorAll('.sheet-wrap')].pop();
@@ -3591,7 +3619,7 @@ function openAccount(id) {
   const isNew = !id;
   const a = isNew ? { name: '', emoji: '💳', color: '#007AFF', type: 'card', currency: 'UAH', opening: 0 } : Core.account(id);
   const bal = isNew ? 0 : Core.balance(id);
-  const recent = isNew ? [] : Core.db.transactions.filter((t) => !t.deleted && (t.accountId === id || t.toAccountId === id)).sort((x, y) => y.date.localeCompare(x.date)).slice(0, 8);
+  const recent = isNew ? [] : Core.db.transactions.filter((t) => !t.deleted && (t.accountId === id || t.toAccountId === id)).sort((x, y) => y.date.localeCompare(x.date) || (y.createdAt || '').localeCompare(x.createdAt || '')).slice(0, 10);
   const typeOpts = Object.entries(ACC_TYPES).map(([k, v]) => `<option value="${k}" ${a.type === k ? 'selected' : ''}>${v}</option>`).join('');
   openSheet({
     title: isNew ? 'Новий рахунок' : a.name, left: { text: 'Скасувати', fn: closeSheet }, right: { text: 'Готово', fn: () => save() },
@@ -3642,7 +3670,7 @@ function openAccount(id) {
       </div>
       <div class="group-foot">Суму для пільгового періоду бачите в застосунку Моно. Поки вона не погашена, «безпечно витратити» її віднімає.</div></div>` : ''}
       ${!isNew && (a.type === 'credit' || a.type === 'loan') && bal < 0 ? `<div class="group" style="margin-top:20px"><button class="cell btn-cell" data-action="strategy-debt" data-id="${id}">🎯 План погашення цього боргу</button></div>` : ''}
-      ${recent.length ? `<div class="group-title">Останні операції</div><div class="group">${recent.map(txRow).join('')}</div>` : ''}
+      ${recent.length ? `<div class="group-title">Останні операції</div>${[...new Set(recent.map((t) => t.date))].map((d) => `<div class="group-title" style="padding-top:6px;font-size:12px">${esc(dayLabel(d))}</div><div class="group">${recent.filter((t) => t.date === d).map(txRow).join('')}</div>`).join('')}` : ''}
       ${isNew ? '' : '<div class="group" style="margin-top:24px"><button class="cell btn-cell danger" id="acArch">Сховати рахунок</button></div>'}`,
     onMount(sh) {
       $('#acType', sh).addEventListener('change', () => {
@@ -3885,7 +3913,7 @@ function quickSuggested(type) {
   const hidden = quickHiddenMap();
   const del = new Set(Core.db.settings.quickDeleted || []);
   const own = new Set((Core.db.settings.quickOwn || []).map((q) => q.categoryId + '|' + q.amount));
-  return [...quickStats(type).entries()].filter(([k, s]) => s.n >= 2 && !hidden[k] && !del.has(k) && !own.has(k)).sort((a, b) => b[1].n - a[1].n)
+  return [...quickStats(type).entries()].filter(([k, s]) => s.n >= 3 && Math.max(0, ...Object.values(s.acc)) >= 3 && !hidden[k] && !del.has(k) && !own.has(k)).sort((a, b) => b[1].n - a[1].n)
     .map(([k, s]) => { const [c, a] = k.split('|'); return { key: k, cat: Core.category(c), amount: Number(a), accountId: topAcc(s.acc) || defaultPayAccount() }; }).filter((x) => x.cat && !x.cat.archived);
 }
 /** Сховані, що знову повторюються (2+ рази після того, як сховали) — пропонуємо повернути. */
@@ -4800,6 +4828,7 @@ function openWizard() {
     db.settings.defaultAccountId = (f.accounts.find((a) => a.type !== 'loan' && a.type !== 'savings') || f.accounts[0]).id;
     if (f.quickOwn && f.quickOwn.length) db.settings.quickOwn = f.quickOwn;
     Core.clearFresh();
+    Core.snapBudgets();
     if (db.account) Core.markAllDirty();
     Core.save();
     closeAllSheets();
@@ -5035,7 +5064,7 @@ function strategyHint() {
   const title = 'Як швидше дістатись цілі?';
   const what = d ? `закрити ${nm(d.label)} (${money(d.left)})` : `зібрати на ${nm(g.label)} (${money(g.left)})`;
   const sub = `Наприклад, ${what}: оберіть суму на день — покажемо, скільки відкладати з кожної зарплати і коли впораєтесь`;
-  return `<div class="group" style="margin-top:10px"><div class="cell icon-cell">${tile('🎯', '#AF52DE')}<button class="body" data-action="strategy" style="text-align:left"><div class="title" style="white-space:normal">${esc(title)}</div><div class="sub">${esc(sub)}</div></button><button class="tint" data-action="hint-off" style="font-size:18px;padding:6px">✕</button></div></div>`;
+  return `<div class="group" style="margin-top:10px"><div class="cell icon-cell">${tile('🎯', '#AF52DE')}<button class="body" data-action="strategy" style="text-align:left"><div class="title" style="white-space:normal">${esc(title)}</div><div class="sub">${esc(sub)}</div></button><button class="card-x" data-action="hint-off" aria-label="Закрити">✕</button></div></div>`;
 }
 
 </script>
@@ -5058,8 +5087,9 @@ function openAnalytics(mkIn, opts = {}) {
     const b = e.target.closest('[data-an]'); if (!b) return;
     if (b.dataset.an === 'prev') mk = Core.addMonths(mk, -1);
     if (b.dataset.an === 'next') mk = Core.addMonths(mk, 1);
-    if (b.dataset.an === 'tip-budget') { const c = Core.category(b.dataset.id); Core.update('categories', b.dataset.id, { budget: +b.dataset.v }); toast(`Ліміт «${c.name}»: ${money(+b.dataset.v)}`); }
-    if (b.dataset.an === 'tip-hide') { const c = Core.category(b.dataset.id); Core.update('categories', b.dataset.id, { archived: true }); toast(`«${c.name}» сховано`); }
+    if (b.dataset.an === 'mk') mk = b.dataset.id;
+    if (b.dataset.an === 'tip-cat') { openCategory(b.dataset.id); return; }
+    if (b.dataset.an === 'tip-cal') { const m = mk; closeSheet(); setTimeout(() => { state.tab = 'tx'; render(); openTxCalendar(m); }, 280); return; }
     if (b.dataset.an === 'strategy') { closeSheet(); setTimeout(() => openStrategy(), 280); return; }
     if (b.dataset.an === 'cat' || b.dataset.an === 'day') {
       const y = wrap.querySelector('.s-body').scrollTop, m = mk;
@@ -5166,9 +5196,11 @@ function analyticsHTML(mk) {
   for (let i = 5; i >= 0; i--) { const m = Core.addMonths(mk, -i); if (m >= start) months.push(m); }
   const sums = months.map((m) => { const s = Core.monthSummary(m); return { m, inc: s.income, out: s.daily + s.planned }; });
   const hmax = Math.max(1, ...sums.map((x) => Math.max(x.inc, x.out)));
-  const incOut = `<div class="group" style="padding:14px 16px 10px"><div style="display:flex;align-items:flex-end;gap:12px;height:110px">${sums.map((x) => `<div style="flex:1;display:flex;align-items:flex-end;gap:3px;height:100%"><i style="flex:1;border-radius:4px;background:var(--green);height:${Math.max(2, (x.inc / hmax) * 100)}px"></i><i style="flex:1;border-radius:4px;background:var(--red);height:${Math.max(2, (x.out / hmax) * 100)}px"></i></div>`).join('')}</div>
-    <div style="display:flex;gap:12px;margin-top:4px">${sums.map((x) => `<span style="flex:1;text-align:center;font-size:11px;color:var(--label-2)">${MON_SHORT[Number(x.m.slice(5)) - 1]}</span>`).join('')}</div>
-    <div style="display:flex;gap:14px;margin-top:8px;font-size:12px;color:var(--label-2)"><span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--green)"></i> дохід ${money(cur.income)}</span><span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--red)"></i> витрати ${money(cur.daily + cur.planned)}</span></div></div>`;
+  const bar = (v, col, on) => `<i style="flex:1;border-radius:4px;background:${col};opacity:${on ? 1 : 0.3};height:${v > 0 ? Math.max(3, (v / hmax) * 100) : 0}px"></i>`;
+  const bal = cur.income - cur.daily - cur.planned;
+  const incOut = `<div class="group" style="padding:14px 16px 10px"><div style="display:flex;align-items:flex-end;gap:12px;height:110px">${sums.map((x) => `<button data-an="mk" data-id="${x.m}" style="flex:1;display:flex;align-items:flex-end;gap:3px;height:100%;padding:0">${bar(x.inc, 'var(--green)', x.m === mk)}${bar(x.out, 'var(--red)', x.m === mk)}</button>`).join('')}</div>
+    <div style="display:flex;gap:12px;margin-top:4px">${sums.map((x) => `<span style="flex:1;text-align:center;font-size:11px;color:${x.m === mk ? 'var(--label)' : 'var(--label-2)'};font-weight:${x.m === mk ? 600 : 400}">${MON_SHORT[Number(x.m.slice(5)) - 1]}</span>`).join('')}</div>
+    <div style="margin-top:10px;font-size:13px"><b>${MONTHS[Number(mk.slice(5)) - 1]}:</b> <span style="color:var(--green)">дохід ${money(cur.income)}</span> · <span style="color:var(--red)">витрати ${money(cur.daily + cur.planned)}</span>${cur.income || cur.daily ? ` · <b class="${bal >= 0 ? 'pos' : 'neg'}">${bal >= 0 ? 'у плюсі' : 'у мінусі'} ${money(Math.abs(bal))}</b>` : ''}</div></div>`;
 
   // топ витрат
   const top = Core.db.transactions.filter((t) => isDailyTx(t) && Core.monthKey(t.date) === mk).sort((a, b) => b.amount - a.amount).slice(0, 5);
@@ -5179,6 +5211,7 @@ function analyticsHTML(mk) {
     ${donut}
     ${monthReportHTML(mk)}
     ${rows ? `<div class="group-title">Категорії${prev >= start ? ' · зміна до минулого місяця' : ''}</div><div class="group">${rows}</div>` : ''}
+    <div class="group-title">Витрати по днях</div><div class="group" style="padding:4px 0 0">${chart(Core.dailySeries(mk), cur, mk, null, null, { bare: true })}</div>
     <div class="group-title">Календар витрат</div>${calendar}
     <div class="group-title">Середні витрати за днями тижня</div>${weekBars}
     ${months.length > 1 ? `<div class="group-title">Доходи і витрати</div>${incOut}` : ''}
@@ -5215,35 +5248,34 @@ function monthStats(mk) {
   Core.db.transactions.forEach((t) => { if (isDailyTx(t) && Core.monthKey(t.date) === mk) counts[t.categoryId] = (counts[t.categoryId] || 0) + 1; });
   return { cur, old, d, maxDay, minDay, saved: Core.round2(saved), debt: Core.round2(debt), counts };
 }
-/** Поради за місяць: до трьох, від найкориснішої. */
+/** Поради за завершений місяць: до трьох. Рахуються за лімітами того місяця, тому не змінюються згодом. Порада лише відкриває налаштування категорії. */
 function monthTips(mk) {
   const tips = [];
+  if (mk >= Core.monthKey(Core.today())) return tips;
   const prev = Core.addMonths(mk, -1), prev2 = Core.addMonths(mk, -2), start = Core.trackingStart();
   const S = Core.monthSummary(mk), P = prev >= start ? Core.monthSummary(prev) : null;
   const up100 = (x) => Math.ceil(x / 100) * 100;
+  const dd = monthStats(mk).d, full = dd.ok + dd.over + dd.zero >= Core.daysInMonth(mk) * 0.8; // «знизити ліміт» — лише якщо місяць заповнено майже повністю
   S.cats.forEach((c) => {
     if (!c.budget) return;
     const p = P && P.cats.find((x) => x.cat.id === c.cat.id);
-    if (c.spent > c.budget && p && p.spent > p.budget) tips.push({ w: 3, icon: '📈', cat: c.cat, text: `«${c.cat.name}» другий місяць понад ліміт (${money(c.spent)} з ${money(c.budget)}). Підняти ліміт до ${money(up100((c.spent + p.spent) / 2))}?`, act: 'tip-budget', val: up100((c.spent + p.spent) / 2), btn: 'Підняти ліміт', ico: 'up' });
-    else if (mk < Core.monthKey(Core.today()) && c.spent < c.budget * 0.6) tips.push({ w: 2, icon: '✂️', cat: c.cat, text: `«${c.cat.name}»: витрачено лише ${money(c.spent)} з ${money(c.budget)}. Можна знизити ліміт до ${money(up100(Math.max(c.spent, c.budget * 0.7)))} і відкладати різницю.`, act: 'tip-budget', val: up100(Math.max(c.spent, c.budget * 0.7)), btn: 'Знизити ліміт', ico: 'down' });
+    if (c.spent > c.budget && p && p.budget && p.spent > p.budget) tips.push({ w: 3, cat: c.cat, text: `«${c.cat.name}» другий місяць понад ліміт: ${money(c.spent)} з ${money(c.budget)}. Варто переглянути ліміт.` });
+    else if (!full) return;
+    else if (!c.spent) tips.push({ w: 1.5, cat: c.cat, text: `На «${c.cat.name}» нічого не витрачено з ліміту ${money(c.budget)}. Ліміт потрібен?` });
+    else if (c.spent < c.budget * 0.6) { const n = up100(c.spent * 1.1); if (n <= c.budget * 0.9) tips.push({ w: 2, cat: c.cat, text: `«${c.cat.name}»: витрачено ${money(c.spent)} з ${money(c.budget)}. Можна знизити ліміт до ${money(n)} і відкладати різницю.` }); }
   });
   if (prev2 >= start) {
     const zero = (mmk) => Core.monthSummary(mmk).cats.filter((c) => !c.spent && !c.budget).map((c) => c.cat.id);
-    const z0 = zero(mk), z1 = new Set(zero(prev)), z2 = new Set(zero(prev2));
-    z0.filter((id) => z1.has(id) && z2.has(id)).slice(0, 1).forEach((id) => { const c = Core.category(id); tips.push({ w: 1, icon: '🗂️', cat: c, text: `На «${c.name}» нічого не витрачали 3 місяці. Сховати категорію?`, act: 'tip-hide', btn: 'Сховати', ico: 'hide' }); });
+    const z1 = new Set(zero(prev)), z2 = new Set(zero(prev2));
+    zero(mk).filter((id) => z1.has(id) && z2.has(id)).slice(0, 1).forEach((id) => { const c = Core.category(id); tips.push({ w: 1, cat: c, text: `На «${c.name}» нічого не витрачали 3 місяці. Сховати категорію?` }); });
   }
+  if (!full && dd.empty) tips.push({ w: 2.8, icon: '📝', act: 'tip-cal', text: `У ${MONTHS_LOC_SHORT(mk)} не внесено ${dd.empty} ${plural(dd.empty, 'день', 'дні', 'днів')}. Вносьте витрати щодня (або позначайте день без витрат) — прогноз і поради будуть точнішими.` });
   const left = S.income - S.daily - S.planned;
-  if (mk < Core.monthKey(Core.today()) && S.income > 0 && left > 500 && (Core.db.goals || []).some((g) => !g.archived)) tips.push({ w: 2.5, icon: '🎯', text: `Місяць закрито в плюсі на ${money(left)}. Відкласти частину на ціль?`, act: 'strategy', btn: 'Відкласти', ico: 'go' });
+  if (S.income > 0 && left > 500 && (Core.db.goals || []).some((g) => !g.archived)) tips.push({ w: 2.5, icon: '🎯', text: `Місяць закрито в плюсі на ${money(left)}. Відкласти частину на ціль?`, act: 'strategy' });
   return tips.sort((a, b) => b.w - a.w).slice(0, 3);
 }
-const TIP_ICON = {
-  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
-  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
-  hide: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6Z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 20 20 4"/></svg>',
-  go: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
-};
 function tipsHTML(tips) {
-  return tips.map((t) => `<div class="cell icon-cell">${t.cat ? catTile(t.cat) : tile(t.icon, '#5856D6')}<div class="body"><div class="sub" style="color:var(--label);font-size:14px;white-space:normal">${esc(t.text)}</div></div>${t.btn ? `<button class="tip-btn" data-an="${t.act}" data-id="${t.cat ? t.cat.id : ''}" data-v="${t.val || ''}" aria-label="${t.btn}">${TIP_ICON[t.ico] || TIP_ICON.go}</button>` : ''}</div>`).join('');
+  return tips.map((t) => `<button class="cell icon-cell" data-an="${t.act || 'tip-cat'}" data-id="${t.cat ? t.cat.id : ''}">${t.cat ? catTile(t.cat) : tile(t.icon, '#5856D6')}<div class="body"><div class="sub" style="color:var(--label);font-size:14px;white-space:normal">${esc(t.text)}</div></div>${CHEV}</button>`).join('');
 }
 const MONTHS_LOC_SHORT = (m) => ['січні', 'лютому', 'березні', 'квітні', 'травні', 'червні', 'липні', 'серпні', 'вересні', 'жовтні', 'листопаді', 'грудні'][Number(m.slice(5)) - 1];
 function monthReportHTML(mk) {
@@ -5271,7 +5303,7 @@ function monthCard() {
   const t = Core.today(), mk = Core.addMonths(Core.monthKey(t), -1);
   if (Number(t.slice(8)) > 7 || mk < Core.trackingStart() || Core.db.settings.monthSeen === mk) return '';
   if (!Core.monthSummary(mk).daily) return '';
-  return `<div class="group" style="margin:10px 16px 0"><div class="cell icon-cell">${tile('🗓️', '#FF9500')}<button class="body" data-action="month-open" style="text-align:left;display:flex;align-items:center;gap:6px"><div class="title" style="flex:1">Підсумки ${MONTHS_GEN[Number(mk.slice(5)) - 1]} ✨</div>${CHEV}</button><button class="tint" data-action="month-seen" style="font-size:18px;padding:6px">✕</button></div></div>`;
+  return `<div class="group" style="margin:10px 16px 0"><div class="cell icon-cell">${tile('🗓️', '#FF9500')}<button class="body" data-action="month-open" style="text-align:left;display:flex;align-items:center;gap:6px"><div class="title" style="flex:1">Підсумки ${MONTHS_GEN[Number(mk.slice(5)) - 1]} ✨</div>${CHEV}</button><button class="card-x" data-action="month-seen" aria-label="Закрити">✕</button></div></div>`;
 }
 
 function weekRange(mon) {
@@ -5473,14 +5505,14 @@ function weekKey(d) { const dt = Core.parse(d); const dow = (dt.getDay() + 6) % 
 function noSpendCard() {
   const t = Core.today();
   if (new Date().getHours() < 20 || hasExpense(t) || isNoSpend(t) || Core.db.settings.noSpendHidden === t) return '';
-  return `<div class="group" style="margin:10px 16px 0"><div class="cell icon-cell">${tile('🌙', '#5856D6')}<button class="body" data-action="nospend-ask" style="text-align:left"><div class="title">Сьогодні без витрат?</div><div class="sub">Натисніть, щоб відмітити день</div></button><button class="tint" data-action="nospend-hide" style="font-size:18px;padding:6px">✕</button></div></div>`;
+  return `<div class="group" style="margin:10px 16px 0"><div class="cell icon-cell">${tile('🌙', '#5856D6')}<button class="body" data-action="nospend-ask" style="text-align:left"><div class="title">Сьогодні без витрат?</div><div class="sub">Натисніть, щоб відмітити день</div></button><button class="card-x" data-action="nospend-hide" aria-label="Закрити">✕</button></div></div>`;
 }
 /** Нагадування про надійність: бекап раз на 2 місяці, ключ відновлення раз на 6 місяців (без акаунта — бекап щотижня). */
 function safetyCards() {
   const s = Core.db.settings, t = Core.today();
   const since = (d) => (d ? Core.diffDays(t, d) : 9999);
   const started = Core.db.createdAt ? Core.iso(new Date(Core.db.createdAt)) : t;
-  const card = (emoji, color, title, sub, act, kind) => `<div class="group" style="margin:10px 16px 0"><div class="cell icon-cell">${tile(emoji, color)}<button class="body" data-action="${act}" data-card="1" style="text-align:left"><div class="title">${title}</div><div class="sub">${sub}</div></button><button class="tint" data-action="remind-hide" data-id="${kind}" style="font-size:18px;padding:6px">✕</button></div></div>`;
+  const card = (emoji, color, title, sub, act, kind) => `<div class="group" style="margin:10px 16px 0"><div class="cell icon-cell">${tile(emoji, color)}<button class="body" data-action="${act}" data-card="1" style="text-align:left"><div class="title">${title}</div><div class="sub">${sub}</div></button><button class="card-x" data-action="remind-hide" data-id="${kind}" aria-label="Закрити">✕</button></div></div>`;
   const out = [];
   const backupEvery = Core.db.account ? 61 : 7;
   const lastB = [s.backupAt, s.backupRemindAt].filter(Boolean).sort().pop() || started;
@@ -5503,7 +5535,7 @@ function weeklyCard() {
   const topId = Object.keys(a.by).sort((x, y) => a.by[y] - a.by[x])[0];
   const c = Core.category(topId);
   const ch = b.s ? (a.s - b.s) / b.s : null;
-  return `<div class="group" style="margin:10px 16px 0"><div class="cell icon-cell">${tile('📊', '#5856D6')}<button class="body" data-action="week-open" style="text-align:left"><div class="title">Минулий тиждень: ${money(a.s)}</div><div class="sub">${ch === null ? '' : `<span class="${ch > 0 ? 'neg' : 'pos'}">${pct(ch)}</span> до попереднього · `}найбільше — ${c ? esc(c.emoji + ' ' + c.name) : ''} ${money(a.by[topId])}</div></button><button class="tint" data-action="week-seen" style="font-size:18px;padding:6px">✕</button></div></div>`;
+  return `<div class="group" style="margin:10px 16px 0"><div class="cell icon-cell">${tile('📊', '#5856D6')}<button class="body" data-action="week-open" style="text-align:left"><div class="title">Минулий тиждень: ${money(a.s)}</div><div class="sub">${ch === null ? '' : `<span class="${ch > 0 ? 'neg' : 'pos'}">${pct(ch)}</span> до попереднього · `}найбільше — ${c ? esc(c.emoji + ' ' + c.name) : ''} ${money(a.by[topId])}</div></button><button class="card-x" data-action="week-seen" aria-label="Закрити">✕</button></div></div>`;
 }
 function streak() {
   const plan = Core.activePlan();
