@@ -414,6 +414,23 @@ details.closed-plans[open] .chev-d { transform: rotate(90deg); }
 /* хрестик картки — у правому верхньому куті */
 .cell:has(> .card-x) { position: relative; padding-right: 34px; }
 .card-x { position: absolute; top: 6px; right: 8px; width: 24px; height: 24px; border-radius: 12px; display: grid; place-items: center; font-size: 13px; color: var(--label-2); background: var(--fill); line-height: 1; }
+.env { margin-top: 12px; }
+.env-bar { display: flex; gap: 3px; height: 8px; border-radius: 4px; overflow: hidden; }
+.env-bar i { display: block; height: 100%; border-radius: 4px; }
+.env .e { background: color-mix(in srgb, var(--tint) 45%, transparent); }
+.env .f { background: var(--green); }
+.env .x { background: var(--red); }
+.env-k { display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px; color: var(--label-2); }
+.env-k i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
+.delay-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.delay-chips .chip { height: 30px; font-size: 14px; position: relative; background: var(--fill); }
+.delay-chips .chip input[type=date] { position: absolute; inset: 0; opacity: 0; }
+.delay-box { margin-top: 10px; }
+.delay-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.delay-range { width: 100%; margin: 10px 0; accent-color: var(--tint); }
+.delay-cal { position: relative; background: var(--fill); height: 30px; font-size: 14px; }
+.delay-cal input[type=date] { position: absolute; inset: 0; opacity: 0; }
+.delay-v { font-size: 15px; }
 
 </style>
   <style>
@@ -423,6 +440,8 @@ details.closed-plans[open] .chev-d { transform: rotate(90deg); }
     @media (prefers-color-scheme: dark) { #splash { background: #000; } #splash img { border-radius: 28px; padding: 0; } }
   </style>
   <script>try { var t = localStorage.getItem('fin.theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+  <!-- Анонімна статистика відвідувань (без cookies і персональних даних) -->
+  <script data-goatcounter="https://myfinance.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
   <div id="splash"><img src="data:image/webp;base64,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" alt=""></div>
@@ -1920,6 +1939,18 @@ const Core = (() => {
   }
 
   /** Наступний великий дохід (зарплата/аванс), як у таблиці. */
+  /** Затримка доходу: якщо планове надходження не прийшло у свій день — чекаємо до вказаної дати (або +3 дні), а не до наступного місяця. */
+  function delayedDue(p, m) {
+    const t = today(), due = dueDate(p, m);
+    if (due >= t || paidFor(p.id, m) > 0 || m !== monthKey(t)) return null;
+    const o = (db.settings.incomeDelay || {})[p.id + '|' + m];
+    return o && o > t ? o : addDays(t, 3);
+  }
+  function delayedIncomes() {
+    const t = today(), m = monthKey(t);
+    return db.planned.filter((p) => p.group === 'income' && !p.flexible && planActive(p, m) && (p.payday || planAmount(p, m) >= (db.settings.lookbackForIncome || 10000)) && delayedDue(p, m))
+      .map((p) => ({ plan: p, mk: m, origDue: dueDate(p, m), due: delayedDue(p, m), set: !!(db.settings.incomeDelay || {})[p.id + '|' + m] && (db.settings.incomeDelay[p.id + '|' + m] > t) }));
+  }
   function nextIncome() {
     const t = today();
     const mk = monthKey(t);
@@ -1929,7 +1960,9 @@ const Core = (() => {
         if (p.group !== 'income' || p.flexible || !planActive(p, m) || (!p.payday && planAmount(p, m) < (db.settings.lookbackForIncome || 10000))) continue;
         const due = dueDate(p, m);
         const received = paidFor(p.id, m) > 0;
-        if (due > t || (due === t && !received)) cands.push({ plan: p, due, mk: m, amount: planAmount(p, m) });
+        const late = delayedDue(p, m);
+        if (late) cands.push({ plan: p, due: late, mk: m, amount: planAmount(p, m), delayed: true, origDue: due });
+        else if (due > t || (due === t && !received)) cands.push({ plan: p, due, mk: m, amount: planAmount(p, m) });
       }
       if (cands.length) break;
     }
@@ -1968,7 +2001,15 @@ const Core = (() => {
     const safe = round2(money - mand);
     const spentToday = dailySpent(t);
     const perDay = round2((safe + spentToday) / days);
+    // «Конверти»: що ще лишилось у лімітах категорій до доходу (пропорційно днях, якщо дохід раніше кінця місяця)
+    const curMk = monthKey(t), dim = daysInMonth(curMk), dayN = Number(t.slice(8));
+    const daysLeftM = dim - dayN + 1, k = Math.min(1, days / daysLeftM);
+    const byCatM = {};
+    db.transactions.forEach((x) => { if (isDaily(x) && monthKey(x.date) === curMk && x.date <= t) byCatM[x.categoryId] = (byCatM[x.categoryId] || 0) + x.amount; });
+    const envelopes = expenseCategories().filter((c) => c.budget > 0).map((c) => ({ cat: c, spent: round2(byCatM[c.id] || 0), left: round2(Math.max(0, c.budget - (byCatM[c.id] || 0)) * k) })).filter((e) => e.left > 0);
+    const envTotal = round2(envelopes.reduce((a, e) => a + e.left, 0));
     return {
+      envelopes, envTotal, free: round2(safe - envTotal),
       next, horizon, days, money, mandatory, flexible, incomeBefore,
       mandatoryTotal: mand, flexibleTotal: flex, expectedIncome: sum(incomeBefore),
       safe, withFlexible: round2(safe - flex), perDay, spentToday, leftToday: round2(perDay - spentToday),
@@ -1985,7 +2026,7 @@ const Core = (() => {
         if (p.group !== 'income' || p.flexible || !planActive(p, mk)) continue;
         const amount = planAmount(p, mk);
         if (!p.payday && amount < (db.settings.lookbackForIncome || 10000)) continue;
-        const due = dueDate(p, mk);
+        const due = delayedDue(p, mk) || dueDate(p, mk);
         if (due > t || (due === t && paidFor(p.id, mk) <= 0)) out.push({ plan: p, due, mk, amount });
       }
     }
@@ -2113,12 +2154,12 @@ const Core = (() => {
     if (db.settings && !(db.settings.budgetHist || {})[monthKey(today())]) ensureBudgetHist();
     const txs = db.transactions.filter((t) => !t.deleted && monthKey(t.date) === mk);
     const byCat = {};
-    let daily = 0, planned = 0, income = 0;
+    let daily = 0, planned = 0, income = 0, plannedExp = 0; // plannedExp — лише платежі-витрати, без переказів на заощадження/борги
     for (const t of txs) {
       if (t.type === 'income') income += t.amount;
       else if (t.type === 'expense') {
         if (isDaily(t)) { daily += t.amount; byCat[t.categoryId] = (byCat[t.categoryId] || 0) + t.amount; }
-        else planned += t.amount;
+        else { planned += t.amount; plannedExp += t.amount; }
       } else if (t.type === 'transfer' && t.plannedId) planned += t.amount;
     }
     const cats = expenseCategories().map((c) => ({ cat: c, spent: round2(byCat[c.id] || 0), budget: budgetOf(c, mk) }));
@@ -2126,7 +2167,7 @@ const Core = (() => {
     const t = today();
     const dim = daysInMonth(mk);
     const pace = mk < monthKey(t) ? 1 : mk > monthKey(t) ? 0 : Number(t.slice(8)) / dim;
-    return { mk, daily: round2(daily), planned: round2(planned), income: round2(income), cats, budgetTotal, pace };
+    return { mk, daily: round2(daily), planned: round2(planned), plannedExp: round2(plannedExp), income: round2(income), cats, budgetTotal, pace };
   }
   /** Витрати по днях місяця — для графіка. */
   function dailySeries(mk) {
@@ -2327,7 +2368,7 @@ const Core = (() => {
     init, get db() { return db; }, onChange: (fn) => listeners.add(fn),
     today, parse, iso, addDays, diffDays, monthKey, addMonths, daysInMonth, round2, uid,
     account, category, plan, activeAccounts, isPayAccount, trackingStart, expenseCategories, incomeCategories,
-    toUAH, rateOf, sym, budgetOf, snapBudgets, balance, balanceUAH, liquid, netWorth, fxStats,
+    toUAH, rateOf, sym, budgetOf, snapBudgets, delayedIncomes, balance, balanceUAH, liquid, netWorth, fxStats,
     monthPlan, nextIncome, safeToSpend, graceLeft, strategy, strategyPlan, activePlan, strategyOptions, incomeEvents, dailySpent, monthSummary, dailySeries,
     addTransaction, updateTransaction, deleteTransaction, restoreTransaction, payPlanned,
     update, add, setSetting, refreshRate, exportJSON, importJSON, exportCSV, resetToSeed, clearFresh,
@@ -2674,7 +2715,7 @@ const Cloud = (() => {
 /* Інтерфейс «MyFinance» v2 — нативний iOS-стиль. */
 'use strict';
 
-const APP_VERSION = '3.18.0';
+const APP_VERSION = '3.19.1';
 const MONTHS = ['Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень', 'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'];
 const MONTHS_GEN = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
 const MONTHS_SHORT = ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'];
@@ -2739,6 +2780,12 @@ const PL_LABELS = {
 function applyPlanLabels(sh, g) { const L = PL_LABELS[g] || PL_LABELS.bill; sh.querySelectorAll('[data-lbl]').forEach((el) => { el.textContent = L[el.dataset.lbl]; }); }
 const CUR_EMOJI = { USD: '💵', EUR: '💶' };
 /** Разова міграція значків: готівка — 💸, валютні рахунки — сталий значок. */
+/** Разово: зарплата й аванс знову звичайні (затримку тепер обробляємо окремо). */
+function fixIncomeFlex() {
+  if (Core.db.settings.migIncFlex) return;
+  (Core.db.planned || []).forEach((p) => { if (p.group === 'income' && p.payday && p.flexible) p.flexible = false; });
+  Core.db.settings.migIncFlex = true; if (Core.db.account) Core.syncState().configDirty = true; Core.save();
+}
 function fixAccountEmoji() {
   let ch = false;
   (Core.db.accounts || []).forEach((a) => {
@@ -2822,7 +2869,7 @@ function navbar(title, right = '', left = '') {
 }
 
 function render() {
-  try { fixAccountEmoji(); } catch (e) { /* ignore */ }
+  try { fixAccountEmoji(); fixIncomeFlex(); } catch (e) { /* ignore */ }
   $$('.tab[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === state.tab));
   const v = { home: viewHome, tx: viewTx, plan: viewPlan, money: viewMoney }[state.tab] || viewHome;
   $('#view').innerHTML = v();
@@ -2860,8 +2907,11 @@ function viewHome() {
         <div><div class="k">Безпечно до ${shortDate(s.horizon)}</div><div class="v num ${s.safe < 0 ? 'neg' : ''}">${money(s.safe)}</div></div>
         <div><div class="k">Сьогодні витрачено</div><div class="v num">${money(s.spentToday)}</div></div>
       </div>
+      ${s.envTotal > 0 && s.safe > 0 ? (() => { const env = Math.min(s.envTotal, s.safe), fr = s.free; return `<div class="env">
+        <div class="env-bar">${fr >= 0 ? `<i class="e" style="flex:${env}"></i><i class="f" style="flex:${fr}"></i>` : '<i class="x" style="flex:1"></i>'}</div>
+        <div class="env-k"><span><i class="e"></i>у конвертах ${money(s.envTotal)}</span><span>${fr >= 0 ? `<i class="f"></i>вільні ${money(fr)}` : `<b class="neg">ліміти більші за гроші на ${money(-fr)}</b>`}</span></div></div>`; })() : ''}
     </button>` +
-    graceCards() + depositCards() + noSpendCard() + safetyCards() + monthCard() + weeklyCard() +
+    delayCards() + paydayCard() + graceCards() + depositCards() + noSpendCard() + safetyCards() + monthCard() + weeklyCard() +
     (po ? planCard(po) : strategyHint()) +
     forecastCard() +
     chart(series, m, mk, po, s) +
@@ -2965,7 +3015,7 @@ function chart(series, m, mk, po, s, opts = {}) {
 function budgetRow(c, pace) {
   const r = c.budget ? c.spent / c.budget : 0;
   const color = r > 1 ? 'var(--red)' : r > pace + 0.1 ? 'var(--orange)' : c.cat.color;
-  return `<button class="cell icon-cell" data-action="cat-tx" data-id="${c.cat.id}">
+  return `<button class="cell icon-cell" data-action="cat" data-id="${c.cat.id}">
     ${catTile(c.cat)}
     <div class="body"><div class="title">${esc(c.cat.name)}</div>
       ${c.budget ? `<div class="progress"><i style="width:${Math.min(100, r * 100)}%;background:${color}"></i><span class="pace" style="left:${pace * 100}%"></span></div>` : '<div class="sub">без ліміту</div>'}
@@ -2998,9 +3048,12 @@ function openSafeDetail() {
         ${row('Гроші зараз', money(s.money), 'готівка й дебетові картки')}
         ${row('Обовʼязкові платежі', money(-s.mandatoryTotal))}
         ${row('<b>Безпечно витратити</b>', '<b>' + money(s.safe) + '</b>', '', s.safe < 0 ? 'neg' : '')}
+        ${s.envTotal > 0 ? row('У конвертах категорій', money(-s.envTotal), 'залишки лімітів до ' + shortDate(s.horizon)) + row('<b>Вільні</b>', '<b>' + money(s.free) + '</b>', 'на що завгодно поза лімітами', s.free < 0 ? 'neg' : '') : ''}
         <button class="cell" data-action="limit-edit"><div class="body"><div class="title">На день</div><div class="sub">${L.source === 'own' ? `свій ліміт · безпечно ${money(L.auto)}` : L.source === 'plan' ? `за планом · решта — на ${esc(L.po.target.name)}` : s.days + ' дн. до доходу · автоматично'}</div></div><div class="val num ${L.over ? 'neg' : ''}">${money(L.value)}</div>${CHEV}</button>
       </div>
       ${L.over ? `<div class="group-foot" style="color:var(--orange)">Свій ліміт більший за безпечні ${money(L.auto)} на день — до зарплати може бракувати ~${money(L.over)}.</div>` : ''}
+      ${s.envelopes.length ? `<div class="group-title">Конверти до ${shortDate(s.horizon)}</div><div class="group">${s.envelopes.sort((a, b) => b.left - a.left).map((e) => `<div class="cell icon-cell">${catTile(e.cat)}<div class="body"><div class="title">${esc(e.cat.name)}</div><div class="sub">витрачено ${money(e.spent)} з ${money(e.cat.budget)}</div><div class="progress"><i style="width:${Math.min(100, (e.spent / e.cat.budget) * 100)}%;background:${e.cat.color}"></i></div></div><div class="val num">${money(e.left)}</div></div>`).join('')}</div>
+        <div class="group-foot">Гроші під ліміти категорій ще не витрачені, але й не вільні — вони «в конвертах».</div>` : ''}
       ${s.mandatory.length ? `<div class="group-title">Обовʼязкові до ${shortDate(s.horizon)}</div><div class="group">${items(s.mandatory)}</div>` : ''}
       <div class="group-foot">Натисніть на платіж, щоб позначити його сплаченим або змінити суму, день чи тип.</div>
       ${s.flexible.length ? `<div class="group-title">Гнучкі (не віднімаються)</div><div class="group">${items(s.flexible)}</div>
@@ -3009,6 +3062,30 @@ function openSafeDetail() {
         <div class="group-foot">Очікувані доходи не додаються, поки не надійдуть: так розрахунок обережніший.</div>` : ''}`,
   });
 }
+
+/** Зарплата затримується: питаємо, коли очікувати, і рахуємо до цієї дати (а не до наступного місяця). */
+const delayPick = {}; // обрана повзунком кількість днів (переживає перемальовування)
+function delayCards() {
+  return Core.delayedIncomes().filter((x) => !x.set).map((x) => { const n = delayPick[x.plan.id] || 3; return `<div class="group" style="margin:10px 16px 0"><div class="cell icon-cell" style="align-items:flex-start"><span style="margin-top:16px;display:flex">${tile('⏳', '#FF9500')}</span><div class="body"><div class="title">${esc(x.plan.name)} затримується</div><div class="sub">мала прийти ${esc(shortDate(x.origDue))}. Коли очікуєте?</div>
+    <div class="delay-box" data-plan="${x.plan.id}">
+      <div class="delay-row"><b class="delay-v">${delayLabel(n)}</b><span class="chip delay-cal">📅 Календар<input type="date" data-delay="${x.plan.id}" min="${Core.addDays(Core.today(), 1)}"></span></div>
+      <input type="range" class="delay-range" min="1" max="14" value="${n}">
+      <div class="delay-row"><button class="chip on" data-action="delay-ok" data-id="${x.plan.id}">Зберегти</button><button class="chip" data-action="delay-got" data-id="${x.plan.id}">Вже прийшла</button></div>
+    </div></div></div></div>`; }).join('');
+}
+const delayLabel = (n) => `через ${n} ${n === 1 ? 'день' : n < 5 ? 'дні' : 'днів'} · ${shortDate(Core.addDays(Core.today(), n))}`;
+document.addEventListener('input', (e) => {
+  const r = e.target.closest('.delay-range'); if (!r) return;
+  const n = +r.value, box = r.closest('.delay-box');
+  delayPick[box.dataset.plan] = n;
+  box.querySelector('.delay-v').textContent = delayLabel(n);
+});
+function setDelay(planId, date) {
+  const mk = Core.monthKey(Core.today());
+  Core.setSetting('incomeDelay', { ...(Core.db.settings.incomeDelay || {}), [planId + '|' + mk]: date });
+  toast('Рахуємо до ' + shortDate(date)); render();
+}
+document.addEventListener('change', (e) => { const i = e.target.closest('[data-delay]'); if (i && i.value) setDelay(i.dataset.delay, i.value); });
 
 /* ───────── Операції ───────── */
 const PERIODS = [['month', 'Цей місяць'], ['prev', 'Минулий місяць'], ['7', 'Останні 7 днів'], ['30', 'Останні 30 днів'], ['custom', 'Свій проміжок…'], ['all', 'Увесь час']];
@@ -3615,9 +3692,9 @@ function goalRow(g) {
   </button>`;
 }
 
-function openAccount(id) {
+function openAccount(id, preset = null) {
   const isNew = !id;
-  const a = isNew ? { name: '', emoji: '💳', color: '#007AFF', type: 'card', currency: 'UAH', opening: 0 } : Core.account(id);
+  const a = isNew ? { name: '', emoji: '💳', color: '#007AFF', type: 'card', currency: 'UAH', opening: 0, ...(preset || {}) } : Core.account(id);
   const bal = isNew ? 0 : Core.balance(id);
   const recent = isNew ? [] : Core.db.transactions.filter((t) => !t.deleted && (t.accountId === id || t.toAccountId === id)).sort((x, y) => y.date.localeCompare(x.date) || (y.createdAt || '').localeCompare(x.createdAt || '')).slice(0, 10);
   const typeOpts = Object.entries(ACC_TYPES).map(([k, v]) => `<option value="${k}" ${a.type === k ? 'selected' : ''}>${v}</option>`).join('');
@@ -4288,6 +4365,10 @@ document.addEventListener('click', (e) => {
     case 'forecast': openForecast(); break;
     case 'hint-off': Core.setSetting('hideStrategyHint', new Date().toISOString()); toast('Підказка повернеться з наступним надходженням. План — у ⚙︎ → «План: ліміт на день»'); render(); break;
     case 'week-open': openAnalytics(null, { weeks: true }); break;
+    case 'payday-seen': Core.setSetting('paydaySeen', Core.safeToSpend().horizon); render(); break;
+    case 'jar-new': openAccount(null, { type: 'savings', name: 'Банка', emoji: '🫙' }); break;
+    case 'delay-ok': { const box = a.closest('.delay-box'); setDelay(id, Core.addDays(Core.today(), delayPick[id] || +box.querySelector('.delay-range').value)); break; }
+    case 'delay-got': { const p = Core.plan(id); openAdd({ type: 'income', categoryId: p.categoryId || 'salary', accountId: p.accountId }); break; }
     case 'month-open': openAnalytics(Core.addMonths(Core.monthKey(Core.today()), -1)); break;
     case 'month-seen': Core.setSetting('monthSeen', Core.addMonths(Core.monthKey(Core.today()), -1)); render(); break;
     case 'nospend-hide': Core.setSetting('noSpendHidden', Core.today()); render(); break;
@@ -5165,15 +5246,16 @@ function analyticsHTML(mk) {
     <div style="flex:1;min-width:0;font-size:13px">${cats.slice(0, 6).map((c) => `<div style="display:flex;align-items:center;gap:6px;margin:3px 0"><i style="width:9px;height:9px;border-radius:50%;background:${c.cat.color};flex:none"></i><span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.cat.name)}</span><b class="num">${Math.round((c.spent / (total || 1)) * 100)}%</b></div>`).join('') || '<span class="sec">Немає витрат</span>'}</div>
   </div>`;
 
+  // порівняння: поточний місяць — зі станом на цей самий день минулого місяця; завершений — з усім минулим місяцем
+  const cb = cmpBase(mk);
   // категорії з порівнянням
   const cnt = {}; Core.db.transactions.forEach((t) => { if (isDailyTx(t) && Core.monthKey(t.date) === mk) cnt[t.categoryId] = (cnt[t.categoryId] || 0) + 1; });
   const rows = cats.map((c) => {
-    const o = old.cats.find((x) => x.cat.id === c.cat.id);
-    const was = o ? o.spent : 0;
+    const was = cb.byCat[c.cat.id] || 0;
     const ch = was ? (c.spent - was) / was : null;
     const n = cnt[c.cat.id] || 0;
     return `<button class="cell icon-cell" data-an="cat" data-id="${c.cat.id}">${catTile(c.cat)}<div class="body"><div class="title">${esc(c.cat.name)}</div><div class="sub">${Math.round((c.spent / (total || 1)) * 100)}% · ${n} ${plural(n, 'операція', 'операції', 'операцій')}${c.budget ? ` · ліміт ${money(c.budget)}` : ''}</div><div class="progress"><i style="width:${(c.spent / (cats[0].spent || 1)) * 100}%;background:${c.cat.color}"></i></div></div>
-      <div class="val num">${money(c.spent)}${prev >= start ? `<div class="sub ${ch === null ? '' : ch > 0.05 ? 'neg' : ch < -0.05 ? 'pos' : ''}">${ch === null ? 'нова' : pct(ch)}</div>` : ''}</div></button>`;
+      <div class="val num">${money(c.spent)}${cb.ok ? `<div class="sub ${ch === null ? '' : ch > 0.05 ? 'neg' : ch < -0.05 ? 'pos' : ''}">${ch === null ? 'нова' : pct(ch)}</div>` : ''}</div></button>`;
   }).join('');
 
   // дні тижня (останні 8 тижнів)
@@ -5194,23 +5276,25 @@ function analyticsHTML(mk) {
   // доходи vs витрати за 6 міс
   const months = [];
   for (let i = 5; i >= 0; i--) { const m = Core.addMonths(mk, -i); if (m >= start) months.push(m); }
-  const sums = months.map((m) => { const s = Core.monthSummary(m); return { m, inc: s.income, out: s.daily + s.planned }; });
+  const sums = months.map((m) => { const s = Core.monthSummary(m); return { m, inc: s.income, out: s.daily + s.plannedExp }; }); // перекази на заощадження/борги — не витрати
   const hmax = Math.max(1, ...sums.map((x) => Math.max(x.inc, x.out)));
   const bar = (v, col, on) => `<i style="flex:1;border-radius:4px;background:${col};opacity:${on ? 1 : 0.3};height:${v > 0 ? Math.max(3, (v / hmax) * 100) : 0}px"></i>`;
-  const bal = cur.income - cur.daily - cur.planned;
+  const outM = cur.daily + cur.plannedExp, bal = cur.income - outM;
   const incOut = `<div class="group" style="padding:14px 16px 10px"><div style="display:flex;align-items:flex-end;gap:12px;height:110px">${sums.map((x) => `<button data-an="mk" data-id="${x.m}" style="flex:1;display:flex;align-items:flex-end;gap:3px;height:100%;padding:0">${bar(x.inc, 'var(--green)', x.m === mk)}${bar(x.out, 'var(--red)', x.m === mk)}</button>`).join('')}</div>
     <div style="display:flex;gap:12px;margin-top:4px">${sums.map((x) => `<span style="flex:1;text-align:center;font-size:11px;color:${x.m === mk ? 'var(--label)' : 'var(--label-2)'};font-weight:${x.m === mk ? 600 : 400}">${MON_SHORT[Number(x.m.slice(5)) - 1]}</span>`).join('')}</div>
-    <div style="margin-top:10px;font-size:13px"><b>${MONTHS[Number(mk.slice(5)) - 1]}:</b> <span style="color:var(--green)">дохід ${money(cur.income)}</span> · <span style="color:var(--red)">витрати ${money(cur.daily + cur.planned)}</span>${cur.income || cur.daily ? ` · <b class="${bal >= 0 ? 'pos' : 'neg'}">${bal >= 0 ? 'у плюсі' : 'у мінусі'} ${money(Math.abs(bal))}</b>` : ''}</div></div>`;
+    <div style="margin-top:10px;font-size:13px"><b>${MONTHS[Number(mk.slice(5)) - 1]}${mk === nowMk ? ' (триває)' : ''}:</b> <span style="color:var(--green)">дохід ${money(cur.income)}</span> · <span style="color:var(--red)">витрати ${money(outM)}</span>${cur.income > 0 ? ` · <b class="${bal >= 0 ? 'pos' : 'neg'}">${bal >= 0 ? `залишилось ${money(bal)} (${Math.round((bal / cur.income) * 100)}% доходу)` : `перевитрата ${money(-bal)}`}</b>` : ''}</div>
+    <div style="font-size:12px;color:var(--label-2);margin-top:4px">Перекази на заощадження, цілі й погашення кредиток не рахуються витратами.</div></div>`;
 
   // топ витрат
   const top = Core.db.transactions.filter((t) => isDailyTx(t) && Core.monthKey(t.date) === mk).sort((a, b) => b.amount - a.amount).slice(0, 5);
 
-  const change = old.daily ? (cur.daily - old.daily) / old.daily : null;
+  const curDaily = mk === nowMk ? cur.daily : cur.daily;
+  const change = cb.ok && cb.daily ? (curDaily - cb.daily) / cb.daily : null;
   return `<div class="month-nav" style="margin-top:6px"><button data-an="prev" ${mk <= start ? 'disabled' : ''}>‹</button><span>${monthTitle(mk)}</span><button data-an="next" ${mk >= nowMk ? 'disabled' : ''}>›</button></div>
-    ${change !== null && prev >= start ? `<div class="group-foot" style="text-align:center;padding-top:0">Щоденні витрати <b class="${change > 0 ? 'neg' : 'pos'}">${pct(change)}</b> до ${MONTHS_GEN[Number(prev.slice(5)) - 1]}</div>` : ''}
+    ${change !== null ? `<div class="group-foot" style="text-align:center;padding-top:0">${cb.label} <b class="${change > 0 ? 'neg' : 'pos'}">${pct(change)}</b> ${cb.to}</div>` : ''}
     ${donut}
     ${monthReportHTML(mk)}
-    ${rows ? `<div class="group-title">Категорії${prev >= start ? ' · зміна до минулого місяця' : ''}</div><div class="group">${rows}</div>` : ''}
+    ${rows ? `<div class="group-title">Категорії${cb.ok ? ' · зміна до минулого місяця' : ''}</div><div class="group">${rows}</div>` : ''}
     <div class="group-title">Витрати по днях</div><div class="group" style="padding:4px 0 0">${chart(Core.dailySeries(mk), cur, mk, null, null, { bare: true })}</div>
     <div class="group-title">Календар витрат</div>${calendar}
     <div class="group-title">Середні витрати за днями тижня</div>${weekBars}
@@ -5220,6 +5304,25 @@ function analyticsHTML(mk) {
 }
 
 /* ───────── Звіт за місяць і поради ───────── */
+/** База порівняння: для поточного місяця — ті самі дні минулого (1…сьогоднішнє число), для завершеного — весь минулий місяць.
+ *  Якщо в базі заповнено менше 80% днів — не порівнюємо (ok: false). */
+function cmpBase(mk) {
+  const prev = Core.addMonths(mk, -1), nowMk = Core.monthKey(Core.today());
+  const res = { ok: false, byCat: {}, daily: 0, label: '', to: '' };
+  if (prev < Core.trackingStart()) return res;
+  const curMonth = mk === nowMk;
+  const lastDay = curMonth ? Math.min(Number(Core.today().slice(8)), Core.daysInMonth(prev)) : Core.daysInMonth(prev);
+  const end = prev + '-' + String(lastDay).padStart(2, '0');
+  const rec = recordDays();
+  let filled = 0;
+  for (let d = prev + '-01'; d <= end; d = Core.addDays(d, 1)) if (rec.has(d) || Core.dailySpent(d) > 0) filled++;
+  if (filled < lastDay * 0.8) return res;
+  Core.db.transactions.forEach((t) => { if (isDailyTx(t) && t.date >= prev + '-01' && t.date <= end) { res.byCat[t.categoryId] = (res.byCat[t.categoryId] || 0) + t.amount; res.daily += t.amount; } });
+  res.ok = true;
+  const pg = MONTHS_GEN[Number(prev.slice(5)) - 1];
+  if (curMonth) { res.label = `На ${lastDay}-те: витрати`; res.to = `до ${lastDay} ${pg}`; } else { res.label = 'Щоденні витрати'; res.to = `до ${pg}`; }
+  return res;
+}
 function monthStats(mk) {
   const cur = Core.monthSummary(mk), old = Core.monthSummary(Core.addMonths(mk, -1));
   const lim0 = currentDailyLimit() || (cur.budgetTotal ? cur.budgetTotal / Core.daysInMonth(mk) : 0);
@@ -5270,7 +5373,7 @@ function monthTips(mk) {
     zero(mk).filter((id) => z1.has(id) && z2.has(id)).slice(0, 1).forEach((id) => { const c = Core.category(id); tips.push({ w: 1, cat: c, text: `На «${c.name}» нічого не витрачали 3 місяці. Сховати категорію?` }); });
   }
   if (!full && dd.empty) tips.push({ w: 2.8, icon: '📝', act: 'tip-cal', text: `У ${MONTHS_LOC_SHORT(mk)} не внесено ${dd.empty} ${plural(dd.empty, 'день', 'дні', 'днів')}. Вносьте витрати щодня (або позначайте день без витрат) — прогноз і поради будуть точнішими.` });
-  const left = S.income - S.daily - S.planned;
+  const left = S.income - S.daily - S.planned; // нерозподілений залишок (відкладене вже враховано)
   if (S.income > 0 && left > 500 && (Core.db.goals || []).some((g) => !g.archived)) tips.push({ w: 2.5, icon: '🎯', text: `Місяць закрито в плюсі на ${money(left)}. Відкласти частину на ціль?`, act: 'strategy' });
   return tips.sort((a, b) => b.w - a.w).slice(0, 3);
 }
@@ -5282,7 +5385,7 @@ function monthReportHTML(mk) {
   const m = monthStats(mk), { cur, old, d } = m;
   const past = mk < Core.monthKey(Core.today());
   const bud = cur.budgetTotal;
-  const diff = old.daily ? cur.daily - old.daily : null;
+  const cbm = cmpBase(mk), diff = cbm.ok ? cur.daily - cbm.daily : null; // поточний місяць — зі станом на той самий день минулого
   const tileS = (n, l, c) => `<div class="rp-t"><b class="num" style="color:${c}">${n}</b><span>${l}</span></div>`;
   const tips = monthTips(mk);
   const days = d.ok + d.over + d.zero; // дні, в які щось вносили
@@ -5291,12 +5394,28 @@ function monthReportHTML(mk) {
   const oldAvg = om && om.ok + om.over + om.zero ? Core.round2(old.daily / (om.ok + om.over + om.zero)) : 0;
   return `<div class="group-title">${past ? 'Підсумок місяця' : 'Місяць зараз'}</div>
     <div class="group">
-      <div class="cell"><div class="body"><div class="title">Витрачено щоденно</div>${bud ? `<div class="progress" style="margin-top:6px"><i style="width:${Math.min(100, (cur.daily / bud) * 100)}%;background:${cur.daily > bud ? 'var(--red)' : 'var(--green)'}"></i></div><div class="sub">з бюджету ${money(bud)} · ${cur.daily > bud ? 'перевищено на ' + money(cur.daily - bud) : 'лишилось ' + money(bud - cur.daily)}</div>` : ''}${avgDay ? `<div class="sub">у середньому ${money(avgDay)} на день${old.daily && oldAvg ? ` · у ${MONTHS_LOC_SHORT(prevMk)} ${money(oldAvg)}` : ''}</div>` : ''}</div><div class="val num">${money(cur.daily)}${diff !== null ? `<div class="sub ${diff > 0 ? 'neg' : 'pos'}">${diff > 0 ? '+' : '−'}${money(Math.abs(diff))}</div>` : ''}</div></div>
+      <div class="cell"><div class="body"><div class="title">Витрачено щоденно</div>${bud ? `<div class="progress" style="margin-top:6px"><i style="width:${Math.min(100, (cur.daily / bud) * 100)}%;background:${cur.daily > bud ? 'var(--red)' : 'var(--green)'}"></i></div><div class="sub">з бюджету ${money(bud)} · ${cur.daily > bud ? 'перевищено на ' + money(cur.daily - bud) : 'лишилось ' + money(bud - cur.daily)}</div>` : ''}${avgDay ? `<div class="sub">у середньому ${money(avgDay)} на день${old.daily && oldAvg ? ` · минулого місяця ${money(oldAvg)}` : ''}</div>` : ''}</div><div class="val num">${money(cur.daily)}${diff !== null ? `<div class="sub ${diff > 0 ? 'neg' : 'pos'}">${diff > 0 ? '+' : '−'}${money(Math.abs(diff))}</div>` : ''}</div></div>
       <div class="rp-grid">${tileS(d.ok, 'у межах ліміту', 'var(--green)')}${tileS(d.over, 'понад ліміт', 'var(--orange)')}${tileS(d.zero, 'без витрат', 'var(--label-2)')}${tileS(d.empty, 'не внесено', 'var(--label-3)')}</div>
       ${m.maxDay ? `<button class="cell" data-an="day" data-id="${m.maxDay.day}"><div class="body"><div class="title">Найдорожчий день</div><div class="sub">${esc(dayLabel(m.maxDay.day))}</div></div><div class="val num">${money(m.maxDay.v)}</div>${CHEV}</button>` : ''}
       ${m.saved || m.debt ? `<div class="cell"><div class="body"><div class="title">Відкладено й погашено</div><div class="sub">${[m.saved ? 'на цілі й заощадження ' + money(m.saved) : '', m.debt ? 'борги ' + money(m.debt) : ''].filter(Boolean).join(' · ')}</div></div><div class="val num pos">${money(m.saved + m.debt)}</div></div>` : ''}
     </div>
     ${tips.length ? `<div class="group-title">Поради</div><div class="group">${tipsHTML(tips)}</div>` : ''}`;
+}
+/** За 1–3 дні до зарплати: якщо за звичним темпом гроші лишаться — пропонуємо відкласти на ціль/борг або завести банку. */
+function paydayCard() {
+  const s = Core.safeToSpend();
+  if (!s.next || s.days > 3 || Core.db.settings.paydaySeen === s.horizon) return '';
+  let sum = 0, n = 0;
+  const rec = recordDays();
+  for (let i = 1; i <= 21 && n < 14; i++) { const d = Core.addDays(Core.today(), -i); if (rec.has(d) || Core.dailySpent(d) > 0) { sum += Core.dailySpent(d); n++; } }
+  const avg = n ? sum / n : 0;
+  const rest = Math.floor((s.safe - Math.max(0, avg * s.days - s.spentToday)) / 100) * 100;
+  if (rest < 300) return '';
+  const o = Core.strategyOptions();
+  const d = o.debts.slice().sort((a, b) => b.left - a.left)[0], g = o.goals[0];
+  const nm = (l) => l.replace(/^\S+\s/, '');
+  const what = g ? `відкласти на «${nm(g.label)}»` : d ? `погасити «${nm(d.label)}»` : null;
+  return `<div class="group" style="margin:10px 16px 0"><div class="cell icon-cell">${tile('🐷', '#34C759')}<button class="body" data-action="${what ? 'strategy' : 'jar-new'}" style="text-align:left"><div class="title" style="white-space:normal">До зарплати лишиться ~${money(rest)}</div><div class="sub" style="white-space:normal">${what ? `Якщо витрачати як зазвичай. Можна ${what} вже зараз ›` : 'Створіть банку для відкладень — і закидайте туди залишок перед кожною зарплатою ›'}</div></button><button class="card-x" data-action="payday-seen" aria-label="Закрити">✕</button></div></div>`;
 }
 /** Картка на головній у перший тиждень місяця: підсумки минулого. */
 function monthCard() {
